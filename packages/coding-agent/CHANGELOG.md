@@ -4,10 +4,18 @@
 
 ### Added
 
+- Session events name the entry they will persist as. `message_start`, `message_update`, `message_end`, and the tool-execution lifecycle carry `entryId`, reserved before the item can be observed and consumed by the matching append, so a consumer never has to match a streamed item to its persisted entry by heuristic. `SessionManager.reserveEntryId()`, `releaseEntryId()`, and `appendMessage(message, reservedId?)` expose the reservation, and `readEntries(from)` returns the appended suffix with its next position, selected leaf, and list version.
+- Emitted `entry_appended` when a user-initiated bash message is persisted, so a viewer renders the run without waiting for the turn to settle.
+- Added `ExtensionAPI.registerProxyResolver()`, which returns a proxy URL for a model and routes that model's provider requests through it. Resolvers chain; the first non-null value wins.
+- Exported `findInitialModel()`, `InitialModelResult`, `DEFAULT_THINKING_LEVEL`, `AuthStorage`, and `getDefaultSessionDir()` from the package root: a host that mirrors pi's model resolution chain, reads credentials, or addresses session files no longer reaches inside the package.
+- Exported `estimateProjectedContextTokens()` and `ContextUsageEstimate` from the package root: a host that mirrors pi's context readout can estimate the projection where `AgentSession.getContextUsage()` reports the window unknown, the gap a completed compaction opens until the next response.
 - Added MCP `2026-07-28`, the stateless revision. Pi still starts every connection with `initialize`, so existing servers work as before. Servers that reject `initialize` are spoken to with `2026-07-28`, and their tool list changes are followed with `subscriptions/listen`; a stdio server that exits or refuses `server/discover` after rejecting `initialize` is started once more. `"protocol": "2026-07-28"` in `mcp.json` uses it with servers that speak both revisions. See [Protocol versions](docs/mcp.md#protocol-versions). Based on [#12479](https://github.com/earendil-works/pi/pull/12479) by [@dmmulroy](https://github.com/dmmulroy) ([#10416](https://github.com/earendil-works/pi/issues/10416))
 
 ### Fixed
 
+- Fixed a stale internal abort flag instantly killing runs continued outside `prompt()`'s wrapper (e.g. an SDK-driven `Agent.continue()` after a stopped run): the per-run "abort requested" flag is now consumed when the run settles instead of only being reset by the next `prompt()`.
+- Fixed usage costs splitting one model into several ledger rows when a gateway reports an unstable snapshot alias (e.g. `glm-5-3-260814` for `glm-5.3`). A reported id that resolves in the model catalog is used, and one that does not falls back to the requested model, so router providers that report a concrete model stay attributed to it.
+- Fixed user extensions failing to resolve the pi packages in an esbuild-bundled or moved binary: the runtime detects that it has no workspace tree beside it and uses the embedded module table, as a Bun binary already did.
 - Fixed WSL detection in terminals that start the shell without the WSL environment variables (for example from a systemd user service): the Windows keybinding defaults (`alt+v` image paste, `ctrl+q` follow-up) and the footer's branch polling for repos under `/mnt/<drive>` now apply there too, because all WSL checks share one detection that falls back to `/proc/version`.
 - Fixed HTML export dropping the `$` from the session cost and altering the embedded highlight.js, because `$$` and `$&` in inserted files were expanded as replacement patterns ([#12608](https://github.com/earendil-works/pi/issues/12608), [#12609](https://github.com/earendil-works/pi/pull/12609) by [@acmerfight](https://github.com/acmerfight))
 
